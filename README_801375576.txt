@@ -1,0 +1,163 @@
+1. Gameplay Videos
+------------------
+- Pong Gameplay Video: 
+  https://drive.google.com/file/d/1Xfiuf_cttT39N_A89Sn-GhcxT1HcIpWZ/view?usp=sharing
+
+- Basic Math Gameplay Video:
+  https://drive.google.com/file/d/1EpAELD0XsWXZKKa55LD8uCuL8np6mwGx/view?usp=sharing
+
+2. Trained Models
+-----------------
+- Pong Model:
+  https://drive.google.com/file/d/1cRX_OOK6tZZvY6nyHLPicJk88X1eN8wL/view?usp=sharing
+
+- Basic Math Model:
+  https://drive.google.com/file/d/1X_S7CduN1LjIsB5ZW75XDrGwK1n5yeWI/view?usp=sharing
+
+
+3. Instructions
+---------------
+Testing Instructions:
+- Both the Pong and Basic Math environments use the same virtual environment and dependencies.
+
+Below is the complete list of Python packages and versions used:
+
+    absl-py==2.2.2
+    ale-py==0.8.1
+    AutoROM==0.4.2
+    AutoROM.accept-rom-license==0.6.1
+    certifi==2025.1.31
+    charset-normalizer==3.4.1
+    click==8.1.8
+    cloudpickle==3.1.1
+    colorama==0.4.6
+    contourpy==1.3.1
+    cycler==0.12.1
+    Farama-Notifications==0.0.4
+    filelock==3.18.0
+    fonttools==4.57.0
+    fsspec==2025.3.2
+    grpcio==1.71.0
+    gymnasium==0.29.0
+    idna==3.10
+    importlib_resources==6.5.2
+    Jinja2==3.1.6
+    kiwisolver==1.4.8
+    Markdown==3.8
+    markdown-it-py==3.0.0
+    MarkupSafe==3.0.2
+    matplotlib==3.10.1
+    mdurl==0.1.2
+    mpmath==1.3.0
+    networkx==3.4.2
+    numpy==2.2.4
+    opencv-python==4.11.0.86
+    packaging==24.2
+    pandas==2.2.3
+    pillow==11.1.0
+    pip==22.3
+    protobuf==6.30.2
+    psutil==7.0.0
+    pygame==2.6.1
+    pyglet==1.5.26
+    Pygments==2.19.1
+    pyparsing==3.2.3
+    python-dateutil==2.9.0.post0
+    pytz==2025.2
+    requests==2.32.3
+    rich==14.0.0
+    setuptools==65.5.0
+    Shimmy==0.2.1
+    six==1.17.0
+    stable-baselines3==2.6.0
+    swig==4.3.0
+    sympy==1.13.1
+    tensorboard==2.19.0
+    tensorboard-data-server==0.7.2
+    torch==2.6.0
+    tqdm==4.67.1
+    typing_extensions==4.13.2
+    tzdata==2025.2
+    urllib3==2.4.0
+    Werkzeug==3.1.3
+
+To install ROMs for Atari environments, run:
+
+    AutoROM --accept-license
+
+- Ensure your environment is activated (e.g., pong-env or math-env)
+- If you encounter errors, check the installation logs and versions
+
+
+4. Test Files
+-------------
+Test Code Included:
+- The code below was used to verify the trained models.
+
+To run each test use the following command:
+
+    python [testfilename].py
+
+Test Code (Pong Environment):
+-----------------------------
+from stable_baselines3 import A2C
+import gymnasium as gym
+import time
+from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack
+from gymnasium.wrappers import ResizeObservation, GrayScaleObservation
+
+# Create the environment for Pong (matching training preprocessing)
+env = gym.make("ALE/Pong-v5", render_mode="human")
+
+# Resize observations to 84x84 and convert to grayscale (just like SB3's default training setup)
+env = ResizeObservation(env, (84, 84))
+env = GrayScaleObservation(env, keep_dim=True)
+
+# Wrap with DummyVecEnv and stack 4 frames (matches A2C training with n_stack=4)
+env = DummyVecEnv([lambda: env])
+env = VecFrameStack(env, n_stack=4)
+
+# Load the trained Pong model (make sure this .zip file exists in your directory)
+model = A2C.load("pong_model_801375576(3)")
+
+# Reset the environment
+obs = env.reset()
+
+# Run the model
+while True:
+    action, _states = model.predict(obs, deterministic=False)
+    obs, rewards, dones, info = env.step(action)
+    env.render("human")
+
+# Close the environment
+env.close()
+
+# While the results are not optimal, the trained model was able to present itself to be significantly better at scoring 1 or 2 points consistently and making more attempts at defending itself compared to the random model
+
+
+Test Code (Basic Math Environment):
+----------------------------------
+from stable_baselines3 import A2C
+import gymnasium as gym
+import time
+import ale_py
+from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack
+from gymnasium.wrappers import ResizeObservation, GrayScaleObservation
+
+env = gym.make("ALE/BasicMath-v5", render_mode="human")
+env = ResizeObservation(env, (84, 84))
+env = GrayScaleObservation(env, keep_dim=True)
+env = DummyVecEnv([lambda: env])
+env = VecFrameStack(env, n_stack=4)
+
+model = A2C.load("basicmath_model_801375576")
+obs = env.reset()
+total_timesteps = 10000
+
+for step in range(total_timesteps):
+    action, _states = model.predict(obs, deterministic=True)
+    obs, reward, done, info = env.step(action)
+    env.render(mode="human")
+    time.sleep(0.1)
+
+env.close()
